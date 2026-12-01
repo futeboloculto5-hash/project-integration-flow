@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Lock, ChevronRight, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CLUBS, type Club } from "@/lib/game/clubs";
@@ -57,7 +58,7 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
           <h1 className="g-title">NOVA CARREIRA</h1>
           <p className="g-sub">Qual é o nome do técnico?</p>
           <input className="g-input" autoFocus maxLength={28} placeholder="Ex.: Rafael Costa" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name.trim().length >= 2 && setStep(2)} />
-          <button className="g-btn g-btn-big" disabled={name.trim().length < 2} onClick={() => setStep(2)}>CONTINUAR <ChevronRight /></button>
+          <Button variant="ghost" className="g-btn g-btn-big" disabled={name.trim().length < 2} onClick={() => setStep(2)}>CONTINUAR <ChevronRight /></Button>
         </section>
       )}
 
@@ -67,24 +68,24 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
           <p className="g-sub">Brasileirão Série A 2025 · {CLUBS.length} clubes</p>
           <div className="g-club-grid">
             {CLUBS.map((c) => (
-              <button key={c.id} className={`g-club ${clubId === c.id ? "g-club-on" : ""}`} onClick={() => setClubId(c.id)}>
+              <Button variant="ghost" key={c.id} className={`g-club ${clubId === c.id ? "g-club-on" : ""}`} onClick={() => setClubId(c.id)}>
                 <Crest club={c} />
                 <b>{c.name}</b>
                 <span className="g-stars">{stars(c.rating)}</span>
                 {locked(c.id) && <span className="g-stars"><Lock size={11} /> {buxItem(clubUnlockId(c.id))?.amount} Bux</span>}
-              </button>
+              </Button>
             ))}
           </div>
           {club && locked(club.id) && unlockItem && (
             <p className="g-mini">
               {club.name} está bloqueado. Desbloqueie por <b>{unlockItem.amount} Bux</b> (moeda fictícia do jogo).{" "}
               {!userId ? "Entre na sua conta para usar Bux." : account ? `Seu saldo: ${account.balance} Bux.` : "Carregando seu saldo…"}{" "}
-              {userId && account && <button className="g-btn g-btn-sm" disabled={unlocking || account.balance < unlockItem.amount} onClick={unlock}>{unlocking ? "DESBLOQUEANDO…" : `DESBLOQUEAR · ${unlockItem.amount} Bux`}</button>}
+              {userId && account && <Button variant="ghost" className="g-btn g-btn-sm" disabled={unlocking || account.balance < unlockItem.amount} onClick={unlock}>{unlocking ? "DESBLOQUEANDO…" : `DESBLOQUEAR · ${unlockItem.amount} Bux`}</Button>}
             </p>
           )}
           <div className="g-sticky">
-            <button className="g-btn g-btn-ghost" onClick={() => setStep(1)}>VOLTAR</button>
-            <button className="g-btn g-btn-big" disabled={!clubId || (!!club && locked(club.id))} onClick={() => setStep(3)}>CONFIRMAR <ChevronRight /></button>
+            <Button variant="ghost" className="g-btn g-btn-ghost" onClick={() => setStep(1)}>VOLTAR</Button>
+            <Button variant="ghost" className="g-btn g-btn-big" disabled={!clubId || (!!club && locked(club.id))} onClick={() => setStep(3)}>CONFIRMAR <ChevronRight /></Button>
           </div>
         </section>
       )}
@@ -100,8 +101,8 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
             <div><span>Orçamento</span><b>{money(club.budget)}</b></div>
           </div>
           <p className="g-warn"><Lock /> Esta escolha é definitiva: você não poderá trocar de clube nesta carreira.</p>
-          <button className="g-btn g-btn-big" disabled={busy || locked(club.id)} onClick={() => onStart(name.trim(), club.id)}>{busy ? "PREPARANDO ELENCO…" : "ASSINAR CONTRATO"}</button>
-          <button className="g-btn g-btn-ghost" disabled={busy} onClick={() => setStep(2)}>ESCOLHER OUTRO</button>
+          <Button variant="ghost" className="g-btn g-btn-big" disabled={busy || locked(club.id)} onClick={() => onStart(name.trim(), club.id)}>{busy ? "PREPARANDO ELENCO…" : "ASSINAR CONTRATO"}</Button>
+          <Button variant="ghost" className="g-btn g-btn-ghost" disabled={busy} onClick={() => setStep(2)}>ESCOLHER OUTRO</Button>
         </section>
       )}
     </main>

@@ -35,7 +35,7 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
       setClubs(data.clubs ?? []);
       if (!data.clubs?.length) setError('Nenhum clube disponível nesta busca.');
       else if (data.stale) setError('Dados anteriores preservados; atualização indisponível.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Falha na consulta.'); }
+    } catch (e) { setError('Não foi possível carregar os dados de futebol. Tente novamente mais tarde.'); }
     finally { setBusy(false); }
   };
   const loadSquad = async (club: Omit<WorldClub, 'id' | 'fetchedAt'>) => {
@@ -44,14 +44,14 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
       const res = await fetch(`/api/football/squad?teamId=${club.apiId}`, { signal: AbortSignal.timeout(20000) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Elenco indisponível.');
-      if (!data.players?.length || !data.team) throw new Error('A API não disponibiliza elenco para este clube. Nenhum jogador foi inventado.');
+      if (!data.players?.length || !data.team) throw new Error('Elenco indisponível para este clube.');
       const next = importWorldSquad(current.current, { ...club, name: data.team, fetchedAt: data.verifiedAt }, data.players);
       update(next);
       const id = CLUBS.find(x => x.apiId === club.apiId)?.id ?? `world-${club.apiId}`;
       setClubFilter(id); setClubs([]);
       if (id === current.current.clubId) setError('Seu elenco atual foi preservado. Veja os contratos do seu clube.');
-      else if (data.stale) setError('Elenco em cache: atualização indisponível no momento.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Falha na consulta.'); }
+      else if (data.stale) setError('Elenco salvo: atualização indisponível no momento.');
+    } catch (e) { setError('Não foi possível carregar os dados de futebol. Tente novamente mais tarde.'); }
     finally { setBusy(false); }
   };
   const allClubs = [...CLUBS.map(x => ({ id: x.id, name: x.name })), ...(career.worldClubs ?? []).filter(x => !CLUBS.some(y => y.id === x.id))];
@@ -59,15 +59,15 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
   const owned = selected?.clubId === career.clubId;
   const pending = career.negotiations?.filter(x => ['pending', 'counter', 'accepted'].includes(x.status)).length ?? 0;
   return <div className="g-stack">
-    <header><h2 className="g-title">MERCADO MUNDIAL</h2><p className="g-mini">Dados: API-Football · Valores, força, salários, vínculos e negócios: simulação em R$.</p></header>
+    <header><h2 className="g-title">MERCADO MUNDIAL</h2><p className="g-mini">Valores, salários e negociações simulados em R$.</p></header>
     <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mercado mundial">
       {([['players', 'Jogadores'], ['deals', `Propostas${pending ? ` (${pending})` : ''}`], ['contracts', 'Contratos'], ['history', 'Histórico']] as const).map(([v, label]) => <Button key={v} role="tab" aria-selected={view === v} variant={view === v ? 'default' : 'outline'} onClick={() => setView(v)}>{label}</Button>)}
     </div>
     {view === 'players' && <>
       <form onSubmit={findClubs} className="grid gap-2">
-        <label htmlFor="world-club" className="text-sm font-bold">Buscar clube na API</label>
+        <label htmlFor="world-club" className="text-sm font-bold">Buscar clube</label>
         <div className="flex gap-2"><Input id="world-club" value={search} onChange={e => setSearch(e.target.value)} minLength={3} maxLength={60} placeholder="Ex.: Barcelona, Arsenal, Santos" required /><Button size="icon" type="submit" disabled={busy} title="Buscar clube" aria-label="Buscar clube">{busy ? <RefreshCw className="animate-spin" /> : <Search />}</Button></div>
-        <p className="g-mini">Elenco consultado na data da fonte, não necessariamente da temporada da carreira. Cache de 7 dias · teto preventivo compartilhado de 90 consultas/dia. Sem cobertura, nenhum elenco real é criado.</p>
+        <p className="g-mini">Elencos de referência; podem diferir da temporada da carreira.</p>
         {error && <p role="status" className="text-sm text-muted-foreground">{error}</p>}
       </form>
       {clubs.length > 0 && <ul className="grid gap-2">{clubs.map(club => <li key={club.apiId}><Button className="h-auto w-full justify-between whitespace-normal py-3 text-left" variant="outline" disabled={busy} onClick={() => void loadSquad(club)}><span>{club.name}<small className="block text-muted-foreground">{club.country ?? 'País não informado'}</small></span><ArrowLeftRight className="shrink-0" /></Button></li>)}</ul>}
@@ -77,7 +77,7 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
       </div>
       <div className="flex flex-wrap gap-2">{(['all', 'GOL', 'DEF', 'MEI', 'ATA'] as const).map(x => <Button size="sm" variant={pos === x ? 'default' : 'outline'} key={x} onClick={() => setPos(x)}>{x === 'all' ? 'Todos' : x}</Button>)}</div>
       <p className="g-mini">{players.length} jogadores · Caixa {money(career.balance)}</p>
-      <ul className="grid gap-2">{players.map(p => <li key={p.id}><Button variant="outline" className="h-auto w-full justify-between gap-2 whitespace-normal py-3 text-left" onClick={() => choose(p)}><span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span><span className="min-w-0 flex-1 break-words">{p.name}<small className="block text-muted-foreground">{marketClubName(career, p.clubId)} · {p.real ? 'Identidade API' : 'Fictício'} · {p.ageUnknown ? 'Idade não informada' : `${p.age} anos`}</small></span><span className="shrink-0 text-right">{money(p.value)}<small className="block text-muted-foreground">simulado</small></span></Button></li>)}</ul>
+      <ul className="grid gap-2">{players.map(p => <li key={p.id}><Button variant="outline" className="h-auto w-full justify-between gap-2 whitespace-normal py-3 text-left" onClick={() => choose(p)}><span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span><span className="min-w-0 flex-1 break-words">{p.name}<small className="block text-muted-foreground">{marketClubName(career, p.clubId)} · {p.real ? 'Jogador real' : 'Fictício'} · {p.ageUnknown ? 'Idade não informada' : `${p.age} anos`}</small></span><span className="shrink-0 text-right">{money(p.value)}<small className="block text-muted-foreground">simulado</small></span></Button></li>)}</ul>
       {!players.length && <p className="g-mini">Nenhum jogador nesta seleção. Busque um clube para consultar seu elenco.</p>}
       {!!career.worldClubs?.length && <p className="g-mini">Consultas: {career.worldClubs.map(x => `${x.name} (${x.fetchedAt?.slice(0, 10) ?? 'data indisponível'})`).join(' · ')}</p>}
     </>}
@@ -101,7 +101,7 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
     </>}
     {selected && <div className="g-sheet-bg" onClick={() => setSelected(null)}><div className="g-sheet max-h-[90dvh] overflow-y-auto" role="dialog" aria-modal="true" aria-label={`Negociar ${selected.name}`} onClick={e => e.stopPropagation()}>
       <Button variant="ghost" size="icon" className="absolute right-2 top-2" aria-label="Fechar negociação" onClick={() => setSelected(null)}><X /></Button>
-      <h3 className="g-title pr-10 break-words">{selected.name}</h3><p className="g-mini">{marketClubName(career, selected.clubId)} · {selected.real ? 'Identidade API-Football' : 'Jogador fictício'}<br />Valores e vínculo abaixo são simulados.</p>
+      <h3 className="g-title pr-10 break-words">{selected.name}</h3><p className="g-mini">{marketClubName(career, selected.clubId)} · {selected.real ? 'Jogador real' : 'Jogador fictício'}<br />Valores e vínculo abaixo são simulados.</p>
       <div className="flex gap-2"><Button variant={terms.kind === 'buy' ? 'default' : 'outline'} onClick={() => setTerms(t => ({ ...t, kind: 'buy', fee: Math.round(selected.value * (owned ? 0.8 : 1.1)), months: 24 }))}>{owned ? 'Venda' : 'Compra'}</Button><Button variant={terms.kind === 'loan' ? 'default' : 'outline'} disabled={selected.clubId === 'livre'} onClick={() => setTerms(t => ({ ...t, kind: 'loan', fee: Math.round(selected.value * 0.12), months: 6 }))}>Empréstimo</Button></div>
       {owned && <label className="grid gap-1 text-sm">Clube comprador<select aria-label="Clube comprador" className="rounded-md border border-input bg-background p-2 text-foreground" value={buyer} onChange={e => setBuyer(e.target.value)}>{allClubs.filter(x => x.id !== career.clubId).map(x => <option value={x.id} key={x.id}>{x.name}</option>)}</select></label>}
       <label className="grid gap-1 text-sm">{terms.kind === 'loan' ? 'Taxa de empréstimo (R$)' : 'Proposta ao clube (R$)'}<Input aria-label="Valor da proposta" type="number" min={0} step={1000} value={terms.fee} onChange={e => setTerms(t => ({ ...t, fee: Number(e.target.value) }))} /></label>

@@ -24,3 +24,8 @@
 - [x] Sub-15/17/20 squads, weekly training with focus/intensity, attribute growth, injuries and academy costs.
 - [x] Scouts, prospect reports, signings, promotion to the professional squad and yearly intake/ageing.
 - [x] Youth competitions with CBF-verified names (Sub-20, Sub-17) and simulated results; saved in the career snapshot; tests added.
+
+# Professional blue interface
+- [x] Replace green interface accents with blue while preserving grass and club colors.
+- [x] Refine desktop/mobile presentation and hide football provider references without changing club finances or data.
+- [x] Verify guest career screens, mobile layout and 20 existing tests; authenticated review unavailable because Cloud could not provide a session.

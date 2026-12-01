@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw } from "lucide-react";
+import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import {
@@ -32,6 +32,8 @@ export function Game({ userId }: { userId: string | null }) {
   const [saveState, setSaveState] = useState<SaveStatus>(() => getSaveStatus(userId));
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab, !!career]);
 
   useEffect(() => subscribeSave(userId, () => setSaveState(getSaveStatus(userId))), [userId]);
   useEffect(() => {
@@ -131,6 +133,7 @@ export function Game({ userId }: { userId: string | null }) {
         {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
       </div>
       <main className="g-main">
+        <div className="g-page-heading"><div><h1>{({ inicio: 'Central do técnico', calendario: 'Calendário', tabela: 'Competições', elenco: 'Elenco', mercado: 'Transferências', clube: 'Gestão do clube' })[tab]}</h1><p>{club.name} · Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
         {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(true)} onSimulate={() => update(completeRound(career, ...simulateUserFixture(career)))} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
         {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
         {tab === "tabela" && <SeasonTab career={career} update={update} />}
@@ -139,11 +142,12 @@ export function Game({ userId }: { userId: string | null }) {
         {tab === "clube" && <ClubTab career={career} update={update} userId={userId} />}
       </main>
 
-      <nav className="g-nav">
+      <nav className="g-nav" aria-label="Navegação da carreira">
+        <div className="g-nav-brand"><Trophy /><div><b>CLUBE CAMPEÃO</b><small>WORLD · CARREIRA</small></div></div>
         {([["inicio", Home, "Início"], ["calendario", CalendarDays, "Jogos"], ["tabela", ListOrdered, "Tabela"], ["elenco", Shirt, "Elenco"], ["mercado", ArrowLeftRight, "Mercado"], ["clube", Building2, "Clube"]] as const).map(([k, Icon, l]) => (
-          <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+          <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
             <Icon />{l}{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
-          </button>
+          </Button>
         ))}
       </nav>
 
@@ -186,10 +190,10 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const nf = nextFixture(career);
   const table = useMemo(() => seasonTable(career), [career.fixtures]);
   const pos = table.findIndex((r) => r.clubId === career.clubId) + 1;
-  const row = table[pos - 1]!;
+  const row = table[pos - 1];
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   return (
-    <div className="g-stack">
+    <div className="g-stack g-home-grid">
       {nf ? (
         <section className="g-hero">
           <div className="g-hero-meta"><span>{nf.competition === "cup" ? "COPA SIMULADA" : `SÉRIE ${divisionOf(career)}`} · RODADA {nf.round}</span><span>{fmtDate(nf.date)}</span></div>
@@ -203,8 +207,8 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
             <div className="g-stack"><Button className="g-btn g-btn-big g-btn-play" onClick={onPlay}><Play /> JOGAR PARTIDA</Button><Button variant="outline" onClick={onSimulate}><FastForward /> SIMULAR PARTIDA</Button></div>
           ) : (
             <div className="g-row">
-              <button className="g-btn g-btn-ghost" onClick={onAdvance}><FastForward /> AVANÇAR DIA</button>
-              <button className="g-btn" onClick={onSkip}><SkipForward /> IR PARA O JOGO <small>{days}d</small></button>
+              <Button variant="ghost" className="g-btn g-btn-ghost" onClick={onAdvance}><FastForward /> AVANÇAR DIA</Button>
+              <Button variant="ghost" className="g-btn" onClick={onSkip}><SkipForward /> IR PARA O JOGO <small>{days}d</small></Button>
             </div>
           )}
         </section>
@@ -213,9 +217,9 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
       )}
 
       <div className="g-tiles">
-        <button className="g-tile" onClick={() => goto("tabela")}><span>Posição</span><b>{pos}º</b><small>{row.pts} pts · {row.p} jogos</small></button>
-        <button className="g-tile" onClick={() => goto("elenco")}><span>Força</span><b>{teamRating(career.squad, career.formation)}</b><small>{career.squad.length} jogadores</small></button>
-        <button className="g-tile" onClick={() => goto("clube")}><span>Dívida</span><b className="g-tile-debt">{money(career.debt).replace("R$ ", "")}</b><small>{clubById(career.clubId).stadium}</small></button>
+        <Button variant="ghost" className="g-tile" onClick={() => goto("tabela")}><span>Posição</span><b>{pos}º</b><small>{row?.pts ?? 0} pts · {row?.p ?? 0} jogos</small></Button>
+        <Button variant="ghost" className="g-tile" onClick={() => goto("elenco")}><span>Força</span><b>{teamRating(career.squad, career.formation)}</b><small>{career.squad.length} jogadores</small></Button>
+        <Button variant="ghost" className="g-tile" onClick={() => goto("clube")}><span>Dívida</span><b className="g-tile-debt">{money(career.debt).replace("R$ ", "")}</b><small>{clubById(career.clubId).stadium}</small></Button>
       </div>
 
       <section className="g-card">
@@ -239,8 +243,8 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
   const sorted = [...career.squad].sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.rating - a.rating);
   const toggle = (
     <div className="g-seg">
-      <button className={view === "pro" ? "on" : ""} onClick={() => setView("pro")}>PROFISSIONAL</button>
-      <button className={view === "base" ? "on" : ""} onClick={() => setView("base")}>BASE{(career.academy?.prospects.length ?? 0) > 0 && <i className="g-dot" />}</button>
+      <Button variant="ghost" className={view === "pro" ? "on" : ""} onClick={() => setView("pro")}>PROFISSIONAL</Button>
+      <Button variant="ghost" className={view === "base" ? "on" : ""} onClick={() => setView("base")}>BASE{(career.academy?.prospects.length ?? 0) > 0 && <i className="g-dot" />}</Button>
     </div>
   );
   if (view === "base") return <div className="g-stack">{toggle}<AcademyTab career={career} update={update} /></div>;
@@ -250,7 +254,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
       <section className="g-card">
         <h3 className="g-h"><Shirt /> FORMAÇÃO · FORÇA {teamRating(career.squad, career.formation)}</h3>
         <div className="g-seg">
-          {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <button key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</button>)}
+          {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
         <p className="g-mini">Os 11 melhores de cada posição entram como titulares automaticamente.</p>
       </section>
@@ -258,23 +262,23 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
         <ul className="g-players">
           {sorted.map((p) => (
             <li key={p.id}>
-              <button onClick={() => setSel(p)} className={xi.includes(p) ? "g-starter" : ""}>
+              <Button variant="ghost" onClick={() => setSel(p)} className={xi.includes(p) ? "g-starter" : ""}>
                 <span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span>
                 <b>{p.name}{p.academy && <em className="g-tag-base">BASE</em>}</b><small>{p.age}a</small>
                 <span className="g-ovr">{p.rating}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       </section>
       {sel && (
         <PlayerSheet player={sel} onClose={() => setSel(null)} actions={
-          <button className="g-btn g-btn-danger" onClick={() => {
+          <Button variant="ghost" className="g-btn g-btn-danger" onClick={() => {
             const fee = Math.round(sel.value * 0.8);
             if (!confirm(`Vender ${sel.name} por ${money(fee)} agora? (propostas de clubes costumam pagar mais)`)) return;
             const r = sellPlayer(career, sel.id, fee);
             if (r.error) toast.error(r.error); else { update(r.career); toast.success(`${sel.name} vendido por ${money(fee)}`); setSel(null); }
-          }}>VENDER JÁ · {money(Math.round(sel.value * 0.8))}</button>
+          }}>VENDER JÁ · {money(Math.round(sel.value * 0.8))}</Button>
         } />
       )}
     </div>
@@ -285,7 +289,7 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
   return (
     <div className="g-sheet-bg" onClick={onClose}>
       <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
-        <button className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></button>
+        <Button variant="ghost" className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></Button>
         <div className="g-card-player">
           <span className="g-ovr g-ovr-big">{player.rating}</span>
           <span className={`g-pos-tag g-pos-${player.pos}`}>{player.pos}</span>
