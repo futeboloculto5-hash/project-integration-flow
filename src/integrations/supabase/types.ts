@@ -23,6 +23,7 @@ export type Database = {
           kind: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           club_id?: string | null
@@ -52,6 +53,7 @@ export type Database = {
           kind: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -88,6 +90,7 @@ export type Database = {
           unlocked_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           item_id: string
           unlocked_at?: string
@@ -114,6 +117,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           updated_at?: string
@@ -142,6 +146,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           club_id: string
@@ -190,6 +195,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           balance?: number | null
           club_id?: string | null
@@ -228,6 +234,7 @@ export type Database = {
           day: string
           used: number
         }
+        ComputedFields: never
         Insert: {
           blocked_until?: string | null
           day: string
@@ -247,6 +254,7 @@ export type Database = {
           payload: Json | null
           request_key: string
         }
+        ComputedFields: never
         Insert: {
           fetched_at?: string | null
           locked_until?: string | null
@@ -270,6 +278,7 @@ export type Database = {
           legacy_id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           claimed_at?: string | null
@@ -302,7 +311,10 @@ export type Database = {
         Returns: Json
       }
       bux_purchase: { Args: { p_item: string; p_key: string }; Returns: Json }
-      claim_legacy_account: { Args: never; Returns: number }
+      claim_legacy_account: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       reserve_football_request: { Args: { p_key: string }; Returns: string }
     }
     Enums: {
