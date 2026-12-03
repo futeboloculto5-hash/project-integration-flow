@@ -18,7 +18,7 @@ import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
 import { AcademyTab } from "./academy-tab";
 import { buffEffect } from "@/lib/game/bux";
-import { careerClub, divisionOf, initializeSeason, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
+import { allFixtures, careerClub, divisionOf, initializeSeason, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
 
 type Tab = "inicio" | "calendario" | "tabela" | "elenco" | "mercado" | "clube";
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
@@ -29,7 +29,7 @@ export function Game({ userId }: { userId: string | null }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState<CareerV2 | null>(null);
   const rowId = useRef<string | null>(null);
   const [saveState, setSaveState] = useState<SaveStatus>(() => getSaveStatus(userId));
   const [loadError, setLoadError] = useState(false);
@@ -136,7 +136,7 @@ export function Game({ userId }: { userId: string | null }) {
       </div>
       <main className="g-main">
         <div className="g-page-heading"><div><h1>{({ inicio: 'Central do técnico', calendario: 'Calendário', tabela: 'Competições', elenco: 'Elenco', mercado: 'Transferências', clube: 'Gestão do clube' })[tab]}</h1><p>{club.name} · Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
-        {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(true)} onSimulate={() => update(completeRound(career, ...simulateUserFixture(career)))} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
+        {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => update(completeRound(career, ...simulateUserFixture(career)))} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
         {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
         {tab === "tabela" && <SeasonTab career={career} update={update} />}
         {tab === "elenco" && <SquadTab career={career} update={update} />}
@@ -153,9 +153,9 @@ export function Game({ userId }: { userId: string | null }) {
         ))}
       </nav>
 
-      {live && nf && <LiveFixture career={career} onDone={(hg, ag, goals) => {
+      {live && <LiveFixture career={live} onDone={(hg, ag, goals) => {
         update(completeRound(career, hg, ag, goals));
-      }} onClose={() => setLive(false)} />}
+      }} onClose={() => setLive(null)} />}
     </div>
   );
 }
@@ -193,7 +193,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const table = useMemo(() => seasonTable(career), [career.fixtures]);
   const pos = table.findIndex((r) => r.clubId === career.clubId) + 1;
   const row = table[pos - 1];
-  const recent = career.fixtures.filter(f => f.hg != null && (f.home === career.clubId || f.away === career.clubId)).slice(-5);
+  const recent = allFixtures(career).filter(f => f.hg != null && (f.home === career.clubId || f.away === career.clubId)).sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   return (
     <div className="g-stack g-home-grid">

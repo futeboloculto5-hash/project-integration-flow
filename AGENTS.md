@@ -22,3 +22,4 @@
 
 - Keep interface palette in shared CSS tokens, independent of runtime club and pitch colors, so presentation updates cannot change club identity or career data.
 - Squad and broadcast previews derive positions and statistics from the existing match engine; presentation must not introduce a second simulation or mutate career snapshots.
+- Keep a fixed career snapshot for the live fixture until its report closes so saving the result cannot relabel the ongoing match as the next fixture.
