@@ -29,3 +29,8 @@
 - [x] Replace green interface accents with blue while preserving grass and club colors.
 - [x] Refine desktop/mobile presentation and hide football provider references without changing club finances or data.
 - [x] Verify guest career screens, mobile layout and 20 existing tests; authenticated review unavailable because Cloud could not provide a session.
+
+# Broadcast career upgrade
+- [ ] Refresh the career match centre with stadium imagery, recent form and a real squad preview.
+- [ ] Upgrade live presentation with team kits, player inspection, match timeline and a final report without changing simulation or finances.
+- [ ] Verify a complete live match, reload persistence and mobile/desktop layouts.

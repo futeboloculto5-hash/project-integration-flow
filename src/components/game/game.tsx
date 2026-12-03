@@ -7,6 +7,8 @@ import {
   ensureFields, money, nextFixture, refreshMarket, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
+import stadiumAsset from "@/assets/career-stadium.png.asset.json";
+import { SquadBoard } from "./squad-board";
 import { simulateMatch } from "@/lib/career/simulation";
 import { getSaveStatus, subscribeSave, retryCareerSave, type SaveStatus, loadCareer, saveCareer } from "@/lib/game/storage";
 import { LiveMatch } from "@/components/live-match";
@@ -176,8 +178,8 @@ function LiveFixture({ career, onDone, onClose }: { career: CareerV2; onDone: (h
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
   return <LiveMatch
-    home={{ name: home.name, short: home.short, color: home.color, rating: teamRating(hs) }}
-    away={{ name: away.name, short: away.short, color: away.color, rating: teamRating(as) }}
+    home={{ name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs) }}
+    away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as) }}
     homeSquad={order(hs,isHome ? career.formation : '4-4-2')} awaySquad={order(as,isHome ? '4-4-2' : career.formation)}
     homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} managedSide={isHome ? 'home' : 'away'}
     {...(boost ? { boost } : {})}
@@ -191,16 +193,19 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const table = useMemo(() => seasonTable(career), [career.fixtures]);
   const pos = table.findIndex((r) => r.clubId === career.clubId) + 1;
   const row = table[pos - 1];
+  const recent = career.fixtures.filter(f => f.hg != null && (f.home === career.clubId || f.away === career.clubId)).slice(-5);
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   return (
     <div className="g-stack g-home-grid">
       {nf ? (
-        <section className="g-hero">
+        <section className="g-hero g-match-feature">
+          <img className="g-match-photo" src={stadiumAsset.url} alt="Estádio ilustrativo de futebol sob os refletores" />
+          <div className="g-match-eyebrow"><span>PRÓXIMO CONFRONTO</span><small>PARTIDA SIMULADA</small></div>
           <div className="g-hero-meta"><span>{nf.competition === "cup" ? "COPA SIMULADA" : `SÉRIE ${divisionOf(career)}`} · RODADA {nf.round}</span><span>{fmtDate(nf.date)}</span></div>
           <div className="g-vs">
-            <div><Crest club={careerClub(career,nf.home)} size={64} /><b>{careerClub(career,nf.home).short}</b></div>
+            <div><Crest club={careerClub(career,nf.home)} size={64} /><b>{careerClub(career,nf.home).name}</b></div>
             <i>VS</i>
-            <div><Crest club={careerClub(career,nf.away)} size={64} /><b>{careerClub(career,nf.away).short}</b></div>
+            <div><Crest club={careerClub(career,nf.away)} size={64} /><b>{careerClub(career,nf.away).name}</b></div>
           </div>
           <p className="g-hero-sub">{nf.home === career.clubId ? `Em casa · ${careerClub(career,nf.home).stadium}` : `Fora · ${careerClub(career,nf.home).stadium}`}</p>
           {matchDay ? (
@@ -222,8 +227,17 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
         <Button variant="ghost" className="g-tile" onClick={() => goto("clube")}><span>Dívida</span><b className="g-tile-debt">{money(career.debt).replace("R$ ", "")}</b><small>{clubById(career.clubId).stadium}</small></Button>
       </div>
 
-      <section className="g-card">
-        <h3 className="g-h"><Newspaper /> NOTÍCIAS</h3>
+      <section className="g-card g-form-section">
+        <h3 className="g-h"><Trophy /> MOMENTO DA EQUIPE</h3>
+        <div className="g-form-strip">{recent.length ? recent.map((f, i) => {
+          const own = (f.home === career.clubId ? f.hg : f.ag) ?? 0, rival = (f.home === career.clubId ? f.ag : f.hg) ?? 0;
+          const result = own > rival ? "V" : own < rival ? "D" : "E";
+          return <div key={f.id ?? i}><span className={`g-res g-res-${result}`}>{result}</span><b>{own}–{rival}</b><small>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</small></div>;
+        }) : <p className="g-mini">A temporada está começando.</p>}</div>
+        <Button variant="ghost" className="g-inline-link" onClick={() => goto("calendario")}>VER CALENDÁRIO <CalendarDays /></Button>
+      </section>
+      <section className="g-card g-home-news">
+        <h3 className="g-h"><Newspaper /> BASTIDORES DO CLUBE</h3>
         <ul className="g-news">
           {career.news.slice(0, 8).map((n) => (
             <li key={n.id} className={`g-news-${n.kind}`}><b>{n.title}</b><p>{n.body}</p><span>{fmtDate(n.date)}</span></li>
@@ -256,7 +270,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
         <div className="g-seg">
           {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
-        <p className="g-mini">Os 11 melhores de cada posição entram como titulares automaticamente.</p>
+        <SquadBoard players={xi} formation={career.formation} onPlayer={setSel} />
       </section>
       <section className="g-card">
         <ul className="g-players">

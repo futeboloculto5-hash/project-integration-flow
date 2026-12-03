@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, FastForward, Repeat2, Swords, BarChart3, MessageSquare, X } from "lucide-react";
+import { Pause, Play, FastForward, Repeat2, Swords, BarChart3, MessageSquare, X, Trophy, ChevronDown } from "lucide-react";
 import {
   createMatch, createTeam, makeSquad, playerPositions, setTactics, step, substitute,
   type Formation, type MatchPlayer, type MatchState, type Mentality, type MatchGoal, type Side,
 } from "@/lib/match/engine";
 
+import { Button } from "@/components/ui/button";
+
 type SquadIn = { id: string; name: string; pos: "GOL" | "DEF" | "MEI" | "ATA"; rating: number };
 const toMatch = (list: SquadIn[]): MatchPlayer[] => list.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, rating: p.rating, number: i === 0 ? 1 : i + 1, energy: 100, yellow: false, sentOff: false, goals: 0, form: 6.5 }));
-type TeamInfo = { name: string; short: string; color: string; rating: number };
+type TeamInfo = { name: string; short: string; color: string; color2?: string; rating: number };
 
 type Props = {
   home: TeamInfo;
@@ -45,6 +47,11 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
   const [started, setStarted] = useState(false);
   const [flash, setFlash] = useState<MatchState["flash"]>(null);
   const reported = useRef(false);
+  const [inspected, setInspected] = useState<{ id: string; side: Side } | null>(null);
+  const [exitConfirm, setExitConfirm] = useState(false);
+  const selected = inspected ? match[inspected.side].lineup.find(p => p.id === inspected.id) : undefined;
+  const manOfMatch = [...match.home.lineup, ...match.away.lineup].sort((a, b) => b.form - a.form)[0];
+  const requestClose = () => { if (!started || match.finished) onClose(); else { setMatch(m => ({ ...m, paused: true })); setExitConfirm(true); } };
 
   useEffect(() => {
     if (match.paused || match.finished) return;
@@ -75,11 +82,12 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
   const pressing = (v: number) => setMatch((m) => setTactics(m, managedSide, { pressing: v }));
 
   return (
-    <div className="lm-overlay" role="dialog" aria-label="Partida ao vivo">
+    <div className="lm-overlay" role="dialog" aria-modal="true" aria-label="Partida ao vivo" style={{ ["--kit-home" as string]: home.color, ["--kit-away" as string]: away.color, ["--kit-home-trim" as string]: home.color2 ?? home.color, ["--kit-away-trim" as string]: away.color2 ?? away.color }}>
       <div className="lm-shell">
+        <div className="lm-broadcast"><b>CLUBE CAMPEÃO <span>WORLD</span></b><span><i /> {match.finished ? "ENCERRADA" : "TRANSMISSÃO"} · SIMULAÇÃO</span></div>
         {/* Scoreboard */}
         <header className="lm-score">
-          <button className="lm-x" onClick={onClose} aria-label="Sair da partida"><X /></button>
+          <Button variant="ghost" className="lm-x" onClick={requestClose} aria-label="Sair da partida"><X /></Button>
           <div className="lm-team lm-team-home">
             <span className="lm-crest" style={{ ["--team" as string]: home.color }}>{home.short}</span>
             <b>{home.name}</b>
@@ -110,10 +118,10 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
             <div className="lm-six lm-six-l" /><div className="lm-six lm-six-r" />
             <div className="lm-goal lm-goal-l" /><div className="lm-goal lm-goal-r" />
             {homePos.map(({ p, x, y }) => (
-              <div key={p.id} className={`lm-dot lm-dot-home ${p.sentOff ? "lm-dot-off" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} title={p.name}>{p.number}</div>
+              <Button variant="ghost" key={p.id} className={`lm-dot lm-dot-home ${p.sentOff ? "lm-dot-off" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`${p.name}, ${home.short}`} onClick={() => setInspected({ id: p.id, side: "home" })}>{p.number}</Button>
             ))}
             {awayPos.map(({ p, x, y }) => (
-              <div key={p.id} className={`lm-dot lm-dot-away ${p.sentOff ? "lm-dot-off" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} title={p.name}>{p.number}</div>
+              <Button variant="ghost" key={p.id} className={`lm-dot lm-dot-away ${p.sentOff ? "lm-dot-off" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`${p.name}, ${away.short}`} onClick={() => setInspected({ id: p.id, side: "away" })}>{p.number}</Button>
             ))}
             <div className="lm-ball" style={{ left: `${match.ball.x}%`, top: `${match.ball.y}%` }} />
             {flash && (
@@ -123,33 +131,37 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
               </div>
             )}
             {!started && (
-              <button className="lm-kickoff" onClick={togglePlay}><Play /> COMEÇAR PARTIDA</button>
+              <Button variant="ghost" className="lm-kickoff" onClick={togglePlay}><Play /> COMEÇAR PARTIDA</Button>
             )}
             {match.finished && (
               <div className="lm-final">
                 <span>{match.score[managedSide] > match.score[managedSide === "home" ? "away" : "home"] ? "VITÓRIA!" : match.score[managedSide] < match.score[managedSide === "home" ? "away" : "home"] ? "DERROTA" : "EMPATE"}</span>
                 <b>{home.short} {match.score.home} x {match.score.away} {away.short}</b>
-                <button className="lm-cta" onClick={onClose}>CONTINUAR</button>
+                {manOfMatch && <div className="lm-mvp"><Trophy /><div><small>DESTAQUE DA PARTIDA</small><b>{manOfMatch.name}</b><strong>NOTA {Math.min(10, manOfMatch.form).toFixed(1)}</strong></div></div>}
+                <Button variant="ghost" className="lm-cta" onClick={onClose}>VOLTAR À CARREIRA</Button>
               </div>
             )}
           </div>
         </div>
 
+        <div className="lm-timeline" aria-label="Gols na partida"><span>0′</span><div><i style={{ width: `${Math.min(100, match.minute / 90 * 100)}%` }} />{match.goals.map((g, i) => <span key={i} className={`lm-timeline-goal lm-timeline-${g.side}`} style={{ left: `${Math.min(98, g.minute / 90 * 100)}%` }} title={`${g.minute}′ · ${g.player}`}>⚽</span>)}</div><span>90′</span></div>
+        {selected && inspected && <div className="lm-inspect"><span className="lm-pos">{selected.pos}</span><div><b>{selected.name}</b><small>{match[inspected.side].short} · FORÇA {selected.rating} · NOTA {Math.min(10, selected.form).toFixed(1)} · ENERGIA {Math.round(selected.energy)}%</small></div><Button variant="ghost" size="icon" aria-label="Fechar jogador" onClick={() => setInspected(null)}><X /></Button></div>}
+        {started && match.paused && !match.finished && <div className="lm-pause-banner"><span>{match.minute === 45 && match.half === 2 ? "INTERVALO" : "JOGO PAUSADO"}</span><Button variant="ghost" onClick={() => setTab("tatica")}>AJUSTAR TÁTICA <ChevronDown /></Button></div>}
         {/* Controls */}
         <div className="lm-controls">
-          <button className="lm-ctrl lm-ctrl-main" onClick={togglePlay} disabled={match.finished} aria-label={match.paused ? "Continuar" : "Pausar"}>
+          <Button variant="ghost" className="lm-ctrl lm-ctrl-main" onClick={togglePlay} disabled={match.finished} aria-label={match.paused ? "Continuar" : "Pausar"}>
             {match.paused ? <Play /> : <Pause />}
-          </button>
-          <button className="lm-ctrl" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)} aria-label="Velocidade">
+          </Button>
+          <Button variant="ghost" className="lm-ctrl" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1)} aria-label="Velocidade">
             <FastForward /> {speed}x
-          </button>
+          </Button>
           <div className="lm-poss"><span>{possHome}%</span><div><i style={{ width: `${possHome}%` }} /></div><span>{100 - possHome}%</span></div>
         </div>
 
         {/* Tabs */}
         <nav className="lm-tabs">
           {([["lances", MessageSquare, "Lances"], ["tatica", Swords, "Tática"], ["elenco", Repeat2, `Trocas (${match[managedSide].subsLeft})`], ["stats", BarChart3, "Números"]] as const).map(([k, Icon, label]) => (
-            <button key={k} className={tab === k ? "lm-tab lm-tab-on" : "lm-tab"} onClick={() => setTab(k)}><Icon />{label}</button>
+            <Button variant="ghost" key={k} className={tab === k ? "lm-tab lm-tab-on" : "lm-tab"} onClick={() => setTab(k)}><Icon />{label}</Button>
           ))}
         </nav>
 
@@ -167,13 +179,13 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
           {tab === "tatica" && (
             <div className="lm-tactics">
               <div className="lm-group"><h4>Postura</h4><div className="lm-seg">
-                {(["defensiva", "equilibrada", "ofensiva"] as Mentality[]).map((v) => <button key={v} className={match[managedSide].mentality === v ? "lm-seg-on" : ""} onClick={() => mentality(v)}>{v}</button>)}
+                {(["defensiva", "equilibrada", "ofensiva"] as Mentality[]).map((v) => <Button variant="ghost" key={v} className={match[managedSide].mentality === v ? "lm-seg-on" : ""} onClick={() => mentality(v)}>{v}</Button>)}
               </div></div>
               <div className="lm-group"><h4>Formação</h4><div className="lm-seg">
-                {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as Formation[]).map((v) => <button key={v} className={match[managedSide].formation === v ? "lm-seg-on" : ""} onClick={() => formation(v)}>{v}</button>)}
+                {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as Formation[]).map((v) => <Button variant="ghost" key={v} className={match[managedSide].formation === v ? "lm-seg-on" : ""} onClick={() => formation(v)}>{v}</Button>)}
               </div></div>
               <div className="lm-group"><h4>Pressão</h4><div className="lm-seg">
-                {["baixa", "média", "alta"].map((v, i) => <button key={v} className={match[managedSide].pressing === i ? "lm-seg-on" : ""} onClick={() => pressing(i)}>{v}</button>)}
+                {["baixa", "média", "alta"].map((v, i) => <Button variant="ghost" key={v} className={match[managedSide].pressing === i ? "lm-seg-on" : ""} onClick={() => pressing(i)}>{v}</Button>)}
               </div></div>
               <p className="lm-hint">Pressão alta recupera mais bolas, mas cansa o time e gera mais cartões.</p>
             </div>
@@ -185,10 +197,10 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
               <ul>
                 {match[managedSide].lineup.map((p) => (
                   <li key={p.id}>
-                    <button className={`lm-pl ${subOut === p.id ? "lm-pl-sel" : ""}`} disabled={p.sentOff || match[managedSide].subsLeft === 0 || match.finished} onClick={() => setSubOut(subOut === p.id ? null : p.id)}>
+                    <Button variant="ghost" className={`lm-pl ${subOut === p.id ? "lm-pl-sel" : ""}`} disabled={p.sentOff || match[managedSide].subsLeft === 0 || match.finished} onClick={() => setSubOut(subOut === p.id ? null : p.id)}>
                       <span className="lm-pos">{p.pos}</span><b>{p.name}{p.goals > 0 && " ⚽".repeat(p.goals)}{p.yellow && <i className="lm-yc" />}{p.sentOff && <i className="lm-rc" />}</b>
                       <span className="lm-energy"><i style={{ width: `${p.energy}%` }} className={p.energy < 55 ? "lm-low" : ""} /></span>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -198,9 +210,9 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
                   <ul>
                     {match[managedSide].bench.map((p) => (
                       <li key={p.id}>
-                        <button className="lm-pl lm-pl-bench" onClick={() => { setMatch((m) => substitute(m, managedSide, subOut, p.id)); setSubOut(null); }}>
+                        <Button variant="ghost" className="lm-pl lm-pl-bench" onClick={() => { setMatch((m) => substitute(m, managedSide, subOut, p.id)); setSubOut(null); }}>
                           <span className="lm-pos">{p.pos}</span><b>{p.name}</b><span className="lm-rt">{p.rating}</span>
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -232,6 +244,7 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
           )}
         </section>
       </div>
+      {exitConfirm && <div className="lm-exit-overlay"><section className="lm-exit-dialog" role="alertdialog" aria-label="Sair sem concluir"><h2>DEIXAR A PARTIDA?</h2><p>O resultado só é salvo no apito final. Ao sair agora, esta partida será reiniciada.</p><Button onClick={() => setExitConfirm(false)}>VOLTAR AO JOGO</Button><Button variant="outline" onClick={onClose}>SAIR SEM CONCLUIR</Button></section></div>}
     </div>
   );
 }

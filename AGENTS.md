@@ -21,3 +21,4 @@
 - Loja Bux: acesso ao banco em `src/lib/game/bux-storage.ts` (cliente injetável, testável) e tela em `src/components/game/bux-shop-view.tsx` (pura) + `bux-shop.tsx` (carrega dados). A compra no servidor vem antes do efeito na carreira; cada tentativa reutiliza a mesma chave de idempotência. O progresso das metas fica em `career.buxDaily` (contado em `completeRound`/`startNextSeason`); o servidor limita o valor, mas não consegue verificar o progresso, que vive na carreira do cliente. A trava de clubes está em `Onboarding` (só no cliente).
 
 - Keep interface palette in shared CSS tokens, independent of runtime club and pitch colors, so presentation updates cannot change club identity or career data.
+- Squad and broadcast previews derive positions and statistics from the existing match engine; presentation must not introduce a second simulation or mutate career snapshots.
